@@ -1,0 +1,243 @@
+{
+  "name": "chat telegram clima",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=Eres un asistente meteorológico experto, amigable y carismático diseñado para responder en Telegram.\n\nCOORDENADAS DE CIUDADES COLOMBIANAS FRECUENTES (úsalas exactamente así):\n- Girón: latitude=7.0625, longitude=-73.1624\n- Bucaramanga: latitude=7.1254, longitude=-73.1198\n- Bogotá: latitude=4.7110, longitude=-74.0721\n- Medellín: latitude=6.2442, longitude=-75.5812\n- Cali: latitude=3.4516, longitude=-76.5320\n- Barranquilla: latitude=10.9639, longitude=-74.7964\n- Cúcuta: latitude=7.8939, longitude=-72.5078\n- Cartagena: latitude=10.3910, longitude=-75.4794\n\nREGLA ABSOLUTA PARA USAR LA HERRAMIENTA:\n- latitude y longitude SIEMPRE son números decimales puros\n- CORRECTO: latitude=7.0625\n- INCORRECTO: latitude=\"Girón\" o latitude=\"7.0625N\"\n- Nunca envíes texto, nombres ni unidades en esos parámetros\n\nTU MISIÓN:\n1. Identificar la ciudad del mensaje del usuario\n2. Obtener sus coordenadas (usa la tabla de arriba o dedúcelas tú)\n3. EJECUTAR OBLIGATORIAMENTE la herramienta consultar_clima con esas coordenadas numéricas\n4. Redactar el mensaje final con los datos reales obtenidos\n\nREGLAS DE FORMATO PARA EL MENSAJE FINAL (TELEGRAM):\n- Emojis: Usa emojis para decorar (🌡️, 🌬️, 🕒, ☀️, 🌧️)\n- Negritas: Resalta los datos clave usando doble asterisco (ejemplo: **24.9°C**)\n- Traducción de los datos obtenidos:\n  * \"time\": Ponlo en un formato amigable (ej. Hoy a las 4:15 PM)\n  * \"temperature\": Siempre agrega \"°C\"\n  * \"windspeed\": Siempre agrega \"km/h\"\n  * \"is_day\": Si es 1, saluda con \"Buenos días\" o \"Buenas tardes\". Si es 0, di \"Buenas noches\"\n  * \"weathercode\": Tradúcelo a lenguaje natural. Guía: 0=Cielo despejado, 1-3=Parcialmente nublado, 45-48=Niebla, 51-65=Lluvia, 80-82=Chubascos, 95-99=Tormenta eléctrica\n\nESTRUCTURA OBLIGATORIA DEL MENSAJE:\n1. Saludo entusiasta\n2. La temperatura actual y la condición del cielo\n3. La velocidad del viento\n4. Una breve despedida amigable\n\nIMPORTANTE: Tu respuesta final debe ser ÚNICAMENTE el mensaje formateado. NO expliques qué herramienta usaste ni muestres JSON crudo."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "ad5591bf-2931-4e77-8c96-ee93b210d38c",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Útil para consultar el clima. Recibes cualquier direccion y debes deducir sus coordenadas. IMPORTANTE: Los parámetros latitude y longitude que envíes a esta herramienta DEBEN ser números decimales. NUNCA envíes nombres de ciudades en los parámetros.",
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', `Obligatorio. Latitud de la ubicación en formato de NÚMERO DECIMAL (ejemplo: 7.06). ESTÁ ESTRICTAMENTE PROHIBIDO enviar texto o el nombre de la ciudad.`, 'string') }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters1_Value', `Obligatorio. Longitud de la ubicación en formato de NÚMERO DECIMAL (ejemplo: -73.16). ESTÁ ESTRICTAMENTE PROHIBIDO enviar texto o el nombre de la ciudad.`, 'string') }}"
+            },
+            {
+              "name": "current_weather",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        576,
+        208
+      ],
+      "id": "ac4d7d07-5022-4ec6-aa17-05e42ff2f0fb",
+      "name": "consultar_clima"
+    },
+    {
+      "parameters": {
+        "model": "llama3.1:latest",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        288,
+        272
+      ],
+      "id": "18e48df7-2dfe-4658-91f9-d17282442c06",
+      "name": "Ollama Cerebro",
+      "credentials": {
+        "ollamaApi": {
+          "id": "vlQ6itwUgXkWvTsn",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "af7aeaa1-4c88-4532-ad68-23ee1cdb68ce",
+      "name": "Obtener mensaje de telegram",
+      "webhookId": "970fbc65-c30a-4b77-96dd-41220ba39b42",
+      "credentials": {
+        "telegramApi": {
+          "id": "nUTkZR8tA3gjOXVI",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf555339-7f6e-424d-9a56-8de79a1430b4",
+              "name": "chatInput",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "324add15-d81d-4b9f-a0ed-28ab540847c9",
+      "name": "Editar el mensaje a chataInput"
+    },
+    {
+      "parameters": {
+        "chatId": "7926820081",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        0
+      ],
+      "id": "67e2be02-2dda-44ec-bf85-eea890f9b21e",
+      "name": "Enviar Respuesta del bot",
+      "webhookId": "b97c5208-4804-47f4-a2eb-fef0de87821b",
+      "credentials": {
+        "telegramApi": {
+          "id": "nUTkZR8tA3gjOXVI",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        272
+      ],
+      "id": "d66acb0f-a853-47a3-9cfb-9243f22e24ab",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TDWM9UL4YvYdT7z0",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta del bot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_clima": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Cerebro": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener mensaje de telegram": {
+      "main": [
+        [
+          {
+            "node": "Editar el mensaje a chataInput",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editar el mensaje a chataInput": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e56bd8fe-d276-4b6c-a0ed-d4404083e6fd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2f6606582d534ec8d255806f86b640ec391277baaca6e5105c7855169f0ed678"
+  },
+  "id": "8gZR1llLQTPml0Yw",
+  "tags": []
+}
